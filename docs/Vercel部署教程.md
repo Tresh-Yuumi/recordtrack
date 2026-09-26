@@ -1,8 +1,10 @@
 # RecordTrack Vercel 部署教程
 
+> **旧版回退文档**：当前主要版本已经迁移到 ECS + SQLite，主要入口使用 ECS 上配置的正式域名，具体域名不记录在仓库中。Vercel + Supabase 暂时保留用于回退，两套数据不会自动同步。
+
 ## 概述
 
-RecordTrack 是一个纯前端 Vue 3 SPA 应用，数据存储在 Supabase。Vercel 是最适合的免费托管方案，部署后你将获得一个公网 URL，手机和电脑随时可访问。
+本教程仅用于维护旧版 Vue 3 + Vercel + Supabase 部署，不再代表当前主架构。
 
 **预计耗时**：15-20 分钟（首次还需注册账号）
 
@@ -92,9 +94,9 @@ Vercel 会自动识别 Vite 项目，无需修改构建配置：
 
 | 变量名 | 值（来自你的 `.env` 文件） |
 |--------|---------------------------|
-| `VITE_SUPABASE_URL` | `https://bsmsfssgmyteqbynqkqx.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzbXNmc3NnbXl0ZXFieW5xa3F4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3OTM3MDEsImV4cCI6MjEwMDM2OTcwMX0.JUdehIfZfrqdZalC9NJbddQVsJBO4d7p5F6zVxs3KAU` |
-| `VITE_MY_USER_ID` | `5cb725e8-95f5-40ce-a0d7-bd0e28740362` |
+| `VITE_SUPABASE_URL` | `<SUPABASE_PROJECT_URL>` |
+| `VITE_SUPABASE_ANON_KEY` | `<SUPABASE_ANON_KEY>` |
+| `VITE_MY_USER_ID` | `<FIXED_USER_UUID>` |
 
 ### 4.4 部署
 
@@ -111,7 +113,7 @@ Vercel 会自动识别 Vite 项目，无需修改构建配置：
 https://recordtrack-xxxxx.vercel.app
 ```
 
-这个 URL 就是你的公网地址：
+这个 URL 是旧版回退地址：
 
 - ✅ **电脑浏览器**直接打开
 - ✅ **手机浏览器**直接打开（任何网络，无需局域网）
@@ -129,18 +131,18 @@ git commit -m "描述你的改动"
 git push
 ```
 
-Vercel 会自动检测到 GitHub 推送，自动重新部署。无需任何额外操作。
+Vercel 会自动检测到 GitHub 推送并重新部署。默认构建仍使用旧 Supabase适配器；ECS构建需显式设置 `VITE_DATA_BACKEND=sqlite`。
 
 ---
 
-## 绑定自定义域名（可选）
+## 绑定自定义域名（旧版可选）
 
 1. 在 Vercel 项目页面 → **Settings** → **Domains**
 2. 输入你的域名（如 `track.yourdomain.com`）
 3. 按提示在域名 DNS 添加一条 CNAME 记录指向 `cname.vercel-dns.com`
 4. 等待 DNS 生效即可
 
-> 没有自己的域名可以跳过这一步，`vercel.app` 域名完全够用。
+> 当前正式入口由 ECS Nginx管理，不应把同一个正式域名同时绑定到 Vercel。
 
 ---
 

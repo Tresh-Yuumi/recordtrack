@@ -1,33 +1,59 @@
-# 查看模式与管理模式部署
+# 查看模式与管理模式
 
-## Vercel 环境变量
+> 当前主版本运行在 ECS + SQLite。本文首先说明当前部署；文末保留 Vercel + Supabase旧版说明。
 
-除原来的三个 `VITE_*` 变量外，在 Vercel 项目中增加：
+## 当前 ECS版本
 
-- `SUPABASE_URL`：Supabase 项目 URL。
-- `SUPABASE_SECRET_KEY`：Supabase Secret Key；旧项目可使用 Service Role Key。仅限服务端。
-- `APP_USER_ID`：当前 RecordTrack 固定用户 UUID。
-- `ADMIN_PASSWORD`：进入管理模式的密码。
-- `ADMIN_SESSION_SECRET`：用于签署管理会话，建议使用至少 32 字节随机字符串。
-- `DEEPSEEK_API_KEY`：DeepSeek API Key，仅用于服务端快速录入解析。
-- `DEEPSEEK_MODEL`：填写 `deepseek-v4-flash`，使用低延迟模型。
+### 权限
 
-这些变量不要添加 `VITE_` 前缀，也不要提交真实值到 Git。
+- 查看模式无需密码，只能读取行程。
+- 管理模式需要输入管理密码。
+- 管理会话使用服务端签名 Cookie，默认保存30天。
+- 新增、编辑、删除、导入、图片上传和 AI快速录入均由 Node.js API校验权限。
 
-## 部署顺序
+### 服务端变量
 
-1. 先部署本版本和上述 Vercel 环境变量。
-2. 在线上分别验证“查看行程”和“管理行程”。
-3. 验证管理模式可以新增、编辑、删除、上传图片和导入备份。
-4. 最后执行 `docs/enable-viewer-admin-access.sql` 收紧匿名权限。
-5. 退出管理模式后再次确认只能读取，不能通过 Supabase anon key 写入。
+真实值只保存在 ECS 的 `/opt/recordtrack/app/.env`：
 
-## 使用方式
+- `ADMIN_PASSWORD`
+- `ADMIN_SESSION_SECRET`
+- `COOKIE_SECURE=true`
+- `DEEPSEEK_API_KEY`
+- `DEEPSEEK_MODEL`
+- `DATABASE_PATH`
+- `UPLOAD_DIR`
+- `BACKUP_DIR`
 
-- 普通链接进入后可选择查看或管理。
-- `/?mode=view` 会直接进入查看模式，适合分享。
-- 管理会话默认保持 30 天；点击“退出管理”可立即清除。
+这些变量不要添加 `VITE_` 前缀，也不要提交到 Git。
 
-## 本地开发
+### 使用方式
 
-纯 `vite` 开发服务器不会运行 Vercel `/api` 函数，因此只能验证查看界面。需要联调管理模式时使用 Vercel 本地开发环境，或部署 Preview 环境进行验证。
+- 主入口使用 ECS 上配置的正式域名，仓库不记录具体地址。
+- `/?mode=view` 可直接进入查看模式，适合分享。
+- 点击“退出管理”可立即清除管理会话。
+
+### 本地联调
+
+前端构建或开发时设置：
+
+```powershell
+$env:VITE_DATA_BACKEND='sqlite'
+```
+
+同时启动 Vite 与本地 Node API，或使用已构建的 `dist` 由 Node服务提供。
+
+## 旧版 Vercel + Supabase
+
+旧版仅作为迁移期回退，需要以下 Vercel服务端变量：
+
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY`
+- `APP_USER_ID`
+- `ADMIN_PASSWORD`
+- `ADMIN_SESSION_SECRET`
+- `DEEPSEEK_API_KEY`
+- `DEEPSEEK_MODEL`
+
+前端还需要旧版 `VITE_SUPABASE_URL`、`VITE_SUPABASE_ANON_KEY` 和 `VITE_MY_USER_ID`。
+
+旧版与 ECS版数据不会自动同步，不应同时进行管理操作。
