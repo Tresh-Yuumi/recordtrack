@@ -1,6 +1,13 @@
 import { ref } from 'vue'
-import { supabase, MY_USER_ID } from '../lib/supabase.js'
 import { adminRequest } from '../lib/adminApi.js'
+import { fetchLocalData, uploadLocalImage, removeLocalImage } from '../lib/localDataApi.js'
+
+const useLocalBackend = import.meta.env.VITE_DATA_BACKEND === 'sqlite'
+let supabaseModulePromise
+const getSupabase = () => {
+  supabaseModulePromise ||= import('../lib/supabase.js')
+  return supabaseModulePromise
+}
 
 /* ================================================================
  *  useCalendar — 封装所有数据库操作、图片上传、JSON 导入导出
@@ -13,17 +20,21 @@ export function useCalendar() {
 
   async function fetchArtists() {
     loading.value = true
-    const { data, error } = await supabase
-      .from('artists')
-      .select('*')
-      .eq('user_id', MY_USER_ID)
-      .order('name')
-    loading.value = false
-    if (error) throw error
-    return data
+    try {
+      if (useLocalBackend) return (await fetchLocalData()).artists
+      const { supabase, MY_USER_ID } = await getSupabase()
+      const { data, error } = await supabase
+        .from('artists')
+        .select('*')
+        .eq('user_id', MY_USER_ID)
+        .order('name')
+      if (error) throw error
+      return data
+    } finally { loading.value = false }
   }
 
   async function addArtist(artist) {
+    const { supabase, MY_USER_ID } = await getSupabase()
     const { data, error } = await supabase
       .from('artists')
       .insert({ ...artist, user_id: MY_USER_ID })
@@ -34,6 +45,7 @@ export function useCalendar() {
   }
 
   async function updateArtist(id, updates) {
+    const { supabase, MY_USER_ID } = await getSupabase()
     const { data, error } = await supabase
       .from('artists')
       .update(updates)
@@ -46,6 +58,7 @@ export function useCalendar() {
   }
 
   async function deleteArtist(id) {
+    const { supabase, MY_USER_ID } = await getSupabase()
     const { error } = await supabase
       .from('artists')
       .delete()
@@ -58,19 +71,29 @@ export function useCalendar() {
 
   async function fetchEvents() {
     loading.value = true
-    const { data, error } = await supabase
-      .from('events')
-      .select('*')
-      .eq('user_id', MY_USER_ID)
-      .order('start_date', { ascending: true })
-      .order('start_time', { ascending: true, nullsFirst: true })
-    loading.value = false
-    if (error) throw error
-    return data
+    try {
+      if (useLocalBackend) return (await fetchLocalData()).events
+      const { supabase, MY_USER_ID } = await getSupabase()
+      const { data, error } = await supabase
+        .from('events')
+        .select('*')
+        .eq('user_id', MY_USER_ID)
+        .order('start_date', { ascending: true })
+        .order('start_time', { ascending: true, nullsFirst: true })
+      if (error) throw error
+      return data
+    } finally { loading.value = false }
   }
 
   async function fetchEventsByArtist(artistId) {
     loading.value = true
+    if (useLocalBackend) {
+      try {
+        const events = (await fetchLocalData()).events
+        return artistId ? events.filter((event) => event.artist_ids?.includes(artistId)) : events
+      } finally { loading.value = false }
+    }
+    const { supabase, MY_USER_ID } = await getSupabase()
     let query = supabase
       .from('events')
       .select('*')
@@ -102,6 +125,8 @@ export function useCalendar() {
   // ────────────────── 图片上传 ──────────────────
 
   async function uploadImage(file) {
+    if (useLocalBackend) return uploadLocalImage(file)
+    const { supabase } = await getSupabase()
     const fileExt = file.name.split('.').pop()
     const signed = await adminRequest('createImageUpload', { extension: fileExt })
     const { error } = await supabase.storage
@@ -112,6 +137,8 @@ export function useCalendar() {
   }
 
   async function removeImage(url) {
+    if (useLocalBackend) return removeLocalImage(url)
+    const { supabase } = await getSupabase()
     const pathMatch = url.match(/event-images\/(.+)$/)
     if (!pathMatch) return
     await adminRequest('deleteImage', { path: pathMatch[1] })
@@ -121,15 +148,21 @@ export function useCalendar() {
 
   async function exportData() {
     loading.value = true
-    const { data: events } = await supabase
-      .from('events')
-      .select('*')
-      .eq('user_id', MY_USER_ID)
-    const { data: artists } = await supabase
-      .from('artists')
-      .select('*')
-      .eq('user_id', MY_USER_ID)
-    loading.value = false
+    let events, artists
+    try {
+      if (useLocalBackend) ({ events, artists } = await fetchLocalData())
+      else {
+        const { supabase, MY_USER_ID } = await getSupabase()
+        const [eventResult, artistResult] = await Promise.all([
+          supabase.from('events').select('*').eq('user_id', MY_USER_ID),
+          supabase.from('artists').select('*').eq('user_id', MY_USER_ID),
+        ])
+        if (eventResult.error) throw eventResult.error
+        if (artistResult.error) throw artistResult.error
+        events = eventResult.data
+        artists = artistResult.data
+      }
+    } finally { loading.value = false }
 
     const exportObj = { events, artists, exportedAt: new Date().toISOString() }
     const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' })

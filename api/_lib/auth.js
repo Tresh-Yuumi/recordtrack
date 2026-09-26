@@ -37,11 +37,13 @@ export function verifyPassword(password) {
 export function createSessionCookie() {
   const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE })).toString('base64url')
   const token = `${payload}.${sign(payload)}`
-  return `${COOKIE_NAME}=${token}; Max-Age=${SESSION_MAX_AGE}; Path=/; HttpOnly; Secure; SameSite=Strict`
+  const secure = process.env.COOKIE_SECURE === 'false' ? '' : '; Secure'
+  return `${COOKIE_NAME}=${token}; Max-Age=${SESSION_MAX_AGE}; Path=/; HttpOnly${secure}; SameSite=Strict`
 }
 
 export function clearSessionCookie() {
-  return `${COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`
+  const secure = process.env.COOKIE_SECURE === 'false' ? '' : '; Secure'
+  return `${COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly${secure}; SameSite=Strict`
 }
 
 export function isAdminRequest(req) {
