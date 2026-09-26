@@ -53,6 +53,7 @@ export async function parseQuickEntryWithAI(text, { artists = [], defaultYear = 
       invalid_date: false,
       allow_duplicate: false,
       uncertain_fields: event.uncertain_fields || [],
+      source_timezone: event.source_timezone === 'other' ? 'other' : 'thailand',
     }
   })
 }

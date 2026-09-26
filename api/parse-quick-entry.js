@@ -43,6 +43,7 @@ function normalizeEvent(raw) {
     end_time: timeMode === 'specified' ? cleanTime(raw?.end_time) : null,
     location: cleanString(raw?.location, 200) || '',
     notes: cleanString(raw?.notes, 500) || '',
+    source_timezone: raw?.source_timezone === 'other' ? 'other' : 'thailand',
     uncertain_fields: Array.isArray(raw?.uncertain_fields)
       ? raw.uncertain_fields.map((field) => cleanString(field, 40)).filter(Boolean).slice(0, 10)
       : [],
@@ -74,9 +75,10 @@ function buildPrompt({ text, defaultYear, artists }) {
 6. 地点提取城市、国家、场馆或“某某站”等地点信息；品牌名和平台名不是地点。
 7. 无法确定的字段使用null或空字符串，并把字段名放入uncertain_fields。
 8. 每条结果的source_text保留它对应的原始文字。
+9. source_timezone只能是thailand或other。默认使用thailand；原文明确标注北京时间、中国时间、UTC+8或其他非泰国时区时使用other，不要自行换算时间。
 
 JSON格式：
-{"events":[{"source_text":"原文","artist_names":[],"title":"","type":"","category":"","start_date":null,"end_date":null,"time_mode":"pending","start_time":null,"end_time":null,"location":"","notes":"","uncertain_fields":[]}]}
+{"events":[{"source_text":"原文","artist_names":[],"title":"","type":"","category":"","start_date":null,"end_date":null,"time_mode":"pending","start_time":null,"end_time":null,"location":"","notes":"","source_timezone":"thailand","uncertain_fields":[]}]}
 
 用户文字：
 ${text}`

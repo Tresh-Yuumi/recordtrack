@@ -88,6 +88,19 @@
                 <n-input v-model:value="item.end_time" placeholder="20:30" />
               </n-space>
             </n-form-item-gi>
+            <n-form-item-gi v-if="item.time_mode === 'specified'" label="时间来源">
+              <n-space vertical :size="4">
+                <n-checkbox v-model:checked="item.convert_thai_time" @update:checked="refreshAll">
+                  泰国时间（自动换算为北京时间）
+                </n-checkbox>
+                <n-text v-if="item.convert_thai_time" depth="3" class="timezone-hint">
+                  将保存为：{{ convertedPreview(item) }}
+                </n-text>
+                <n-text v-else type="warning" class="timezone-hint">
+                  已标记为非泰国时间，请按北京时间手工核对
+                </n-text>
+              </n-space>
+            </n-form-item-gi>
           </n-grid>
 
           <n-space v-if="item.missing.length" :size="6">
@@ -121,6 +134,7 @@ import { EVENT_TYPES, EVENT_CATEGORIES } from '../config/eventTypes.js'
 import { parseQuickEntry, getMissingFields } from '../lib/quickEntryParser.js'
 import { parseQuickEntryWithAI } from '../lib/aiQuickEntryParser.js'
 import { findDuplicateCandidate } from '../lib/duplicateDetector.js'
+import { convertThaiRangeToChina, formatTimeRange } from '../lib/timeZoneConversion.js'
 
 const props = defineProps({
   show: Boolean,
@@ -169,6 +183,7 @@ function applyParsedItems(parsedItems, method) {
     ...item,
     end_date: item.end_date || item.start_date || '',
     date_range: item.start_date ? [item.start_date, item.end_date || item.start_date] : null,
+    convert_thai_time: item.source_timezone !== 'other',
   }))
   parseMethod.value = method
   refreshAll()
@@ -222,6 +237,21 @@ function isValidTime(value) {
   return Boolean(match && Number(match[1]) < 24 && Number(match[2]) < 60 && Number(match[3] || 0) < 60)
 }
 
+function convertedItem(item) {
+  return item.convert_thai_time && item.time_mode === 'specified'
+    ? convertThaiRangeToChina(item)
+    : item
+}
+
+function convertedPreview(item) {
+  const converted = convertedItem(item)
+  if (!converted.start_time) return '请先填写时间'
+  const date = converted.end_date !== converted.start_date
+    ? `${converted.start_date} 至 ${converted.end_date}`
+    : converted.start_date
+  return `${date} ${formatTimeRange(converted)}`
+}
+
 function refreshAll() {
   const previous = []
   for (const item of items.value) {
@@ -234,8 +264,9 @@ function refreshAll() {
       if (!isValidTime(item.start_time)) item.missing.push('开始时间')
       if (!isValidTime(item.end_time)) item.missing.push('结束时间')
     }
-    item.duplicate = findDuplicateCandidate(item, [...props.events, ...previous])
-    previous.push(item)
+    const comparisonItem = convertedItem(item)
+    item.duplicate = findDuplicateCandidate(comparisonItem, [...props.events, ...previous])
+    previous.push(comparisonItem)
   }
 }
 
@@ -245,7 +276,7 @@ function toPayload(item) {
     const match = String(value).match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
     return match ? `${match[1].padStart(2, '0')}:${match[2]}:${match[3] || '00'}` : null
   }
-  return {
+  const payload = {
     artist_ids: [...item.artist_ids], artist_id: item.artist_ids[0] || null,
     title: item.title.trim(), type: item.type, category: item.category,
     is_all_day: item.time_mode === 'allDay', start_date: item.start_date, end_date: item.end_date || item.start_date,
@@ -253,6 +284,7 @@ function toPayload(item) {
     end_time: item.time_mode === 'specified' ? cleanTime(item.end_time) : null,
     location: item.location?.trim() || '', notes: item.notes || '', image_urls: [],
   }
+  return item.convert_thai_time ? convertThaiRangeToChina(payload) : payload
 }
 
 function handleSave() {
@@ -273,6 +305,7 @@ function handleSave() {
 .result-card { padding: 14px; margin-bottom: 12px; border: 1px solid #d4d4d4; border-radius: 10px; background: #fafafa; }
 .result-heading { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
 .original-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.timezone-hint { font-size: 12px; }
 .quick-actions { display: flex; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid #e5e5e5; }
 @media (max-width: 600px) {
   .quick-entry-modal { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }

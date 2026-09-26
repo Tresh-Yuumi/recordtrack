@@ -1,6 +1,7 @@
 import {
   ARTIST_ALIASES, TYPE_RULES, ONLINE_KEYWORDS, OFFLINE_KEYWORDS, LOCATION_NAMES,
 } from '../config/quickEntryRules.js'
+import { hasExplicitNonThaiTimezone } from './timeZoneConversion.js'
 
 function normalizeText(value) {
   return String(value || '')
@@ -151,6 +152,7 @@ export function parseQuickEntry(text, { artists = [], defaultYear = new Date().g
       notes: '', image_urls: [],
       invalid_date: date.invalid,
       allow_duplicate: false,
+      source_timezone: hasExplicitNonThaiTimezone(line) ? 'other' : 'thailand',
     }
     event.missing = getMissingFields(event)
     return event

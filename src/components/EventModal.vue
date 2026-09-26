@@ -169,6 +169,17 @@
                   style="width: 90px"
                 />
               </n-space>
+              <template v-if="timeMode === 'specified'">
+                <n-checkbox v-model:checked="convertThaiTime">
+                  输入为泰国时间，保存时自动转换为北京时间
+                </n-checkbox>
+                <n-text v-if="convertThaiTime && convertedTimePreview" depth="3" class="timezone-preview">
+                  将保存为北京时间：{{ convertedTimePreview }}
+                </n-text>
+                <n-text v-else depth="3" class="timezone-preview">
+                  非泰国时间请关闭转换，并按北京时间手工调整
+                </n-text>
+              </template>
               <n-text v-else-if="timeMode === 'pending'" depth="3" style="font-size: 12px">时间尚未确定</n-text>
             </n-space>
           </n-form-item-gi>
@@ -263,9 +274,10 @@ import { ref, reactive, computed, watch } from 'vue'
 import {
   NModal, NForm, NFormItem, NFormItemGi, NGrid, NInput, NSelect, NButton, NSpace,
   NTag, NDatePicker, NTimePicker, NSwitch, NUpload, NImage,
-  NDescriptions, NDescriptionsItem, NText, NDivider, createDiscreteApi,
+  NDescriptions, NDescriptionsItem, NText, NDivider, NCheckbox, createDiscreteApi,
 } from 'naive-ui'
 import { isValidDateRange } from '../lib/dateRange.js'
+import { convertThaiRangeToChina, formatTimeRange } from '../lib/timeZoneConversion.js'
 import { EVENT_TYPES, EVENT_CATEGORIES } from '../config/eventTypes.js'
 
 const { message } = createDiscreteApi(['message'])
@@ -287,6 +299,7 @@ const hashtagInput = ref('')
 const startTime = ref(null)
 const endTime = ref(null)
 const timeMode = ref('pending')
+const convertThaiTime = ref(true)
 
 const artistOptions = computed(() =>
   props.artists.map((a) => ({
@@ -363,6 +376,20 @@ const formattedDate = computed(() => {
   if (!d.start_date) return '--'
   if (!d.end_date || d.start_date === d.end_date) return d.start_date
   return `${d.start_date} ~ ${d.end_date}`
+})
+
+const convertedTimePreview = computed(() => {
+  if (!startTime.value || !form.start_date) return ''
+  const converted = convertThaiRangeToChina({
+    start_date: form.start_date,
+    end_date: form.end_date || form.start_date,
+    start_time: timestampToTimeString(startTime.value),
+    end_time: timestampToTimeString(endTime.value),
+  })
+  const date = converted.end_date !== converted.start_date
+    ? `${converted.start_date} 至 ${converted.end_date}`
+    : converted.start_date
+  return `${date} ${formatTimeRange(converted)}`
 })
 
 function switchMode(m) {
@@ -506,6 +533,8 @@ watch(
       : null
     startTime.value = timeStringToTimestamp(data.start_time)
     endTime.value = timeStringToTimestamp(data.end_time)
+    // 已保存的时间均按北京时间编辑，避免再次转换。
+    convertThaiTime.value = false
   },
   { immediate: true }
 )
@@ -527,6 +556,7 @@ function resetForm() {
   dateRange.value = null
   startTime.value = null
   endTime.value = null
+  convertThaiTime.value = true
 }
 
 async function handleUpload({ file }) {
@@ -552,7 +582,7 @@ async function handleSubmit() {
   }
   submitting.value = true
   try {
-    const payload = {
+    let payload = {
       ...form,
       is_all_day: timeMode.value === 'allDay',
       start_time: timeMode.value === 'specified' ? timestampToTimeString(startTime.value) : null,
@@ -561,6 +591,9 @@ async function handleSubmit() {
       // 兼容旧表：artist_id 取数组第一位
       artist_id: form.artist_ids[0] || null,
       hashtags: normalizeHashtags(form.hashtags).slice(0, 10),
+    }
+    if (timeMode.value === 'specified' && convertThaiTime.value) {
+      payload = convertThaiRangeToChina(payload)
     }
     emit('submit', payload)
   } finally {
@@ -580,6 +613,7 @@ function handleClose() {
 </script>
 
 <style scoped>
+.timezone-preview { font-size: 12px; }
 .hashtag-detail, .hashtag-editor { width: 100%; }
 .hashtag-item { display: inline-flex; align-items: center; gap: 1px; }
 .hashtag-editor { display: flex; flex-direction: column; gap: 8px; }
