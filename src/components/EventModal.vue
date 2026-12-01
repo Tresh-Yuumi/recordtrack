@@ -277,7 +277,7 @@ import {
   NDescriptions, NDescriptionsItem, NText, NDivider, NCheckbox, createDiscreteApi,
 } from 'naive-ui'
 import { isValidDateRange } from '../lib/dateRange.js'
-import { convertThaiRangeToChina, formatTimeRange } from '../lib/timeZoneConversion.js'
+import { convertThaiRangeToChina, formatTimeRange, normalizeScheduleRange } from '../lib/timeZoneConversion.js'
 import { EVENT_TYPES, EVENT_CATEGORIES } from '../config/eventTypes.js'
 
 const { message } = createDiscreteApi(['message'])
@@ -592,8 +592,13 @@ async function handleSubmit() {
       artist_id: form.artist_ids[0] || null,
       hashtags: normalizeHashtags(form.hashtags).slice(0, 10),
     }
-    if (timeMode.value === 'specified' && convertThaiTime.value) {
-      payload = convertThaiRangeToChina(payload)
+    if (timeMode.value === 'specified') {
+      const original = props.editData
+      const unchanged = props.mode === 'edit' && !convertThaiTime.value
+        && ['start_date', 'end_date', 'start_time', 'end_time'].every((key) =>
+          (payload[key]?.slice(0, key.endsWith('_time') ? 5 : 10) || null)
+          === (original?.[key]?.slice(0, key.endsWith('_time') ? 5 : 10) || null))
+      if (!unchanged) payload = normalizeScheduleRange(payload, convertThaiTime.value ? 1 : 0)
     }
     emit('submit', payload)
   } finally {

@@ -134,7 +134,7 @@ import { EVENT_TYPES, EVENT_CATEGORIES } from '../config/eventTypes.js'
 import { parseQuickEntry, getMissingFields } from '../lib/quickEntryParser.js'
 import { parseQuickEntryWithAI } from '../lib/aiQuickEntryParser.js'
 import { findDuplicateCandidate } from '../lib/duplicateDetector.js'
-import { convertThaiRangeToChina, formatTimeRange } from '../lib/timeZoneConversion.js'
+import { normalizeScheduleRange, formatTimeRange } from '../lib/timeZoneConversion.js'
 
 const props = defineProps({
   show: Boolean,
@@ -238,8 +238,8 @@ function isValidTime(value) {
 }
 
 function convertedItem(item) {
-  return item.convert_thai_time && item.time_mode === 'specified'
-    ? convertThaiRangeToChina(item)
+  return item.time_mode === 'specified'
+    ? normalizeScheduleRange(item, item.convert_thai_time ? 1 : 0)
     : item
 }
 
@@ -284,7 +284,9 @@ function toPayload(item) {
     end_time: item.time_mode === 'specified' ? cleanTime(item.end_time) : null,
     location: item.location?.trim() || '', notes: item.notes || '', image_urls: [],
   }
-  return item.convert_thai_time ? convertThaiRangeToChina(payload) : payload
+  return item.time_mode === 'specified'
+    ? normalizeScheduleRange(payload, item.convert_thai_time ? 1 : 0)
+    : payload
 }
 
 function handleSave() {

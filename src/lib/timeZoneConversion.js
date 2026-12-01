@@ -23,13 +23,17 @@ function shiftTime(value, hours = 1) {
   return { time: `${pad(hour)}:${pad(minute)}:${pad(second)}`, dayOffset }
 }
 
-export function convertThaiRangeToChina(event) {
-  const start = shiftTime(event.start_time, 1)
-  const end = shiftTime(event.end_time, 1)
+export function normalizeScheduleRange(event, hours = 0) {
+  const sourceStart = shiftTime(event.start_time, 0).time
+  const sourceEnd = shiftTime(event.end_time, 0).time
+  let sourceEndDate = event.end_date || event.start_date
+  if (sourceEndDate === event.start_date && sourceStart && sourceEnd && sourceEnd < sourceStart) {
+    sourceEndDate = addDays(sourceEndDate, 1)
+  }
+  const start = shiftTime(event.start_time, hours)
+  const end = shiftTime(event.end_time, hours)
   const startDate = addDays(event.start_date, start.dayOffset)
-  let endDate = addDays(event.end_date || event.start_date, end.dayOffset)
-
-  if (startDate && endDate && endDate < startDate) endDate = startDate
+  const endDate = addDays(sourceEndDate, end.time ? end.dayOffset : start.dayOffset)
 
   return {
     ...event,
@@ -38,6 +42,10 @@ export function convertThaiRangeToChina(event) {
     start_time: start.time,
     end_time: end.time,
   }
+}
+
+export function convertThaiRangeToChina(event) {
+  return normalizeScheduleRange(event, 1)
 }
 
 export function formatTimeRange(event) {
