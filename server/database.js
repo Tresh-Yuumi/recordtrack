@@ -5,7 +5,7 @@ import Database from 'better-sqlite3'
 
 const ARRAY_FIELDS = ['artist_ids', 'hashtags', 'image_urls']
 const EVENT_FIELDS = [
-  'artist_ids', 'artist_id', 'title', 'type', 'category', 'is_all_day',
+  'artist_ids', 'artist_id', 'title', 'calendar_title', 'type', 'category', 'is_all_day',
   'start_date', 'end_date', 'start_time', 'end_time', 'location', 'notes',
   'hashtags', 'image_urls', 'card_image_url',
 ]
@@ -34,6 +34,7 @@ function normalizeEvent(source = {}, { partial = false } = {}) {
       ? normalizeHashtags(source[field])
       : jsonArray(source[field]).map(String).filter(Boolean)
     else if (field === 'is_all_day') event[field] = source[field] ? 1 : 0
+    else if (field === 'calendar_title') event[field] = String(source[field] ?? '').trim() || null
     else event[field] = source[field] ?? null
   }
   if (!partial) {
@@ -91,6 +92,7 @@ export function createDatabase(databasePath = process.env.DATABASE_PATH || './da
       artist_ids TEXT NOT NULL DEFAULT '[]',
       artist_id TEXT,
       title TEXT NOT NULL,
+      calendar_title TEXT,
       type TEXT NOT NULL DEFAULT '',
       category TEXT NOT NULL DEFAULT '',
       is_all_day INTEGER NOT NULL DEFAULT 0,
@@ -108,6 +110,11 @@ export function createDatabase(databasePath = process.env.DATABASE_PATH || './da
     CREATE INDEX IF NOT EXISTS idx_artists_name ON artists(name);
     CREATE INDEX IF NOT EXISTS idx_events_start_date ON events(start_date);
   `)
+  db.transaction(() => {
+    if (!db.pragma('table_info(events)').some((column) => column.name === 'calendar_title')) {
+      db.exec('ALTER TABLE events ADD COLUMN calendar_title TEXT')
+    }
+  }).immediate()
 
   const listArtistsStmt = db.prepare('SELECT * FROM artists ORDER BY name COLLATE NOCASE')
   const listEventsStmt = db.prepare('SELECT * FROM events ORDER BY start_date, start_time IS NOT NULL, start_time')
@@ -116,11 +123,11 @@ export function createDatabase(databasePath = process.env.DATABASE_PATH || './da
 
   const insertEventStmt = db.prepare(`
     INSERT INTO events (
-      id, user_id, artist_ids, artist_id, title, type, category, is_all_day,
+      id, user_id, artist_ids, artist_id, title, calendar_title, type, category, is_all_day,
       start_date, end_date, start_time, end_time, location, notes, hashtags,
       image_urls, card_image_url, created_at
     ) VALUES (
-      @id, @user_id, @artist_ids, @artist_id, @title, @type, @category, @is_all_day,
+      @id, @user_id, @artist_ids, @artist_id, @title, @calendar_title, @type, @category, @is_all_day,
       @start_date, @end_date, @start_time, @end_time, @location, @notes, @hashtags,
       @image_urls, @card_image_url, @created_at
     )
@@ -136,17 +143,17 @@ export function createDatabase(databasePath = process.env.DATABASE_PATH || './da
 
   const upsertEventStmt = db.prepare(`
     INSERT INTO events (
-      id, user_id, artist_ids, artist_id, title, type, category, is_all_day,
+      id, user_id, artist_ids, artist_id, title, calendar_title, type, category, is_all_day,
       start_date, end_date, start_time, end_time, location, notes, hashtags,
       image_urls, card_image_url, created_at
     ) VALUES (
-      @id, @user_id, @artist_ids, @artist_id, @title, @type, @category, @is_all_day,
+      @id, @user_id, @artist_ids, @artist_id, @title, @calendar_title, @type, @category, @is_all_day,
       @start_date, @end_date, @start_time, @end_time, @location, @notes, @hashtags,
       @image_urls, @card_image_url, @created_at
     )
     ON CONFLICT(id) DO UPDATE SET
       user_id=excluded.user_id, artist_ids=excluded.artist_ids, artist_id=excluded.artist_id,
-      title=excluded.title, type=excluded.type, category=excluded.category,
+      title=excluded.title, calendar_title=excluded.calendar_title, type=excluded.type, category=excluded.category,
       is_all_day=excluded.is_all_day, start_date=excluded.start_date,
       end_date=excluded.end_date, start_time=excluded.start_time, end_time=excluded.end_time,
       location=excluded.location, notes=excluded.notes, hashtags=excluded.hashtags,
@@ -200,7 +207,12 @@ export function createDatabase(databasePath = process.env.DATABASE_PATH || './da
             created_at: artist.created_at || new Date().toISOString(),
           })
         }
-        for (const event of backup.events) upsertEventStmt.run(eventRow(event))
+        for (const event of backup.events) {
+          const calendarTitle = event.calendar_title === undefined && event.id
+            ? getEventStmt.get(event.id)?.calendar_title
+            : event.calendar_title
+          upsertEventStmt.run(eventRow({ ...event, calendar_title: calendarTitle }))
+        }
       })
       importAll()
       return { artistCount: backup.artists.length, eventCount: backup.events.length }

@@ -3,7 +3,7 @@ import { requireAdmin } from './_lib/auth.js'
 import { APP_USER_ID, ensureServerConfig, supabaseAdmin } from './_lib/supabase-admin.js'
 
 const EVENT_FIELDS = [
-  'artist_ids', 'artist_id', 'title', 'type', 'category', 'is_all_day',
+  'artist_ids', 'artist_id', 'title', 'calendar_title', 'type', 'category', 'is_all_day',
   'start_date', 'end_date', 'start_time', 'end_time', 'location', 'notes', 'hashtags', 'image_urls', 'card_image_url',
 ]
 
@@ -16,6 +16,7 @@ function normalizeHashtags(value) {
 
 function normalizeEventPayload(source = {}) {
   const result = pick(source, EVENT_FIELDS)
+  if (source.calendar_title !== undefined) result.calendar_title = String(source.calendar_title ?? '').trim() || null
   if (source.hashtags !== undefined) result.hashtags = normalizeHashtags(source.hashtags)
   return result
 }

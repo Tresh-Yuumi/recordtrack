@@ -8,7 +8,7 @@
           :key="event.id"
           type="button"
           class="fc-event month-event"
-          :title="event.title"
+          :title="event.extendedProps.title"
           @click.stop="emit('eventClick', event.extendedProps)"
         >
           <span class="calendar-event-content">
@@ -31,7 +31,7 @@
       </form>
       <div class="month-dialog-events">
         <button v-for="event in selectedEvents" :key="event.id" type="button" @click="openDayEvent(event)">
-          <ParticipantMark :artists="getEventArtists(event.extendedProps)" /> {{ event.title }}
+          <ParticipantMark :artists="getEventArtists(event.extendedProps)" /> {{ event.extendedProps.title }}
         </button>
       </div>
     </dialog>
@@ -98,7 +98,7 @@ function formatEventForCalendar(dbEvent) {
 
   return {
     id: dbEvent.id,
-    title: dbEvent.title,
+    title: dbEvent.calendar_title?.trim() || dbEvent.title,
     start: startStr,
     end: endStr,
     allDay: dbEvent.is_all_day,

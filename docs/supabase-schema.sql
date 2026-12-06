@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS events (
   user_id     uuid NOT NULL,
   artist_ids  uuid[] NOT NULL DEFAULT '{}',   -- ★ 多艺人支持：UUID 数组
   title       text NOT NULL DEFAULT '',
+  calendar_title text,
   type        text DEFAULT '',                -- 商务站台 / 演唱会 / 见面会 / ...
   category    text DEFAULT '',                -- 线上 / 线下
   is_all_day  boolean DEFAULT false,
@@ -37,6 +38,7 @@ CREATE TABLE IF NOT EXISTS events (
 -- 已创建 events 表的现有项目也会补充该字段
 ALTER TABLE events ADD COLUMN IF NOT EXISTS hashtags text[] NOT NULL DEFAULT '{}';
 ALTER TABLE events ADD COLUMN IF NOT EXISTS card_image_url text;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS calendar_title text;
 
 -- 3. 索引
 CREATE INDEX IF NOT EXISTS idx_artists_user ON artists(user_id);

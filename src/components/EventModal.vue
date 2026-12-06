@@ -100,6 +100,10 @@
         <n-form-item label="标题" path="title">
           <n-input v-model:value="form.title" placeholder="例如：品牌活动站台" />
         </n-form-item>
+        <n-form-item label="日历短标题（可选）">
+          <n-input v-model:value="form.calendar_title" placeholder="例如：Ralph Lauren D2" clearable />
+          <template #feedback>仅在日历显示，优先保留品牌和场次。留空时显示活动标题。</template>
+        </n-form-item>
 
         <!-- 双列：类型 | 分类 -->
         <n-grid class="form-grid" :cols="2" :x-gap="16">
@@ -328,6 +332,7 @@ const detailArtists = computed(() => {
 const form = reactive({
   artist_ids: [],
   title: '',
+  calendar_title: '',
   type: '',
   category: '',
   is_all_day: false,
@@ -517,6 +522,7 @@ watch(
     // 编辑/详情模式：加载完整数据
     form.artist_ids = [...getArtistIds(data)]
     form.title = data.title || ''
+    form.calendar_title = data.calendar_title || ''
     form.type = data.type || ''
     form.category = data.category || ''
     form.is_all_day = data.is_all_day || false
@@ -543,6 +549,7 @@ watch(
 function resetForm() {
   form.artist_ids = []
   form.title = ''
+  form.calendar_title = ''
   form.type = ''
   form.category = ''
   form.is_all_day = false
@@ -585,6 +592,7 @@ async function handleSubmit() {
   try {
     let payload = {
       ...form,
+      calendar_title: form.calendar_title.trim() || (props.editData?.calendar_title ? null : undefined),
       is_all_day: timeMode.value === 'allDay',
       start_time: timeMode.value === 'specified' ? timestampToTimeString(startTime.value) : null,
       end_time: timeMode.value === 'specified' ? timestampToTimeString(endTime.value) : null,
