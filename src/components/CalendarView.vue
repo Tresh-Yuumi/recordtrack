@@ -134,6 +134,9 @@ function renderEventContent(arg) {
 }
 
 const fcEvents = computed(() => props.events.map(formatEventForCalendar))
+const activeView = ref('dayGridMonth')
+// 月视图由日期格自行绘制，只有周、日视图需要原生事件。
+const nativeEvents = computed(() => activeView.value === 'dayGridMonth' ? [] : fcEvents.value)
 const orderedEvents = computed(() => [...fcEvents.value].sort((a, b) => a.start.localeCompare(b.start)))
 
 function eventsOn(date) {
@@ -158,7 +161,7 @@ function openDayEvent(event) {
 const calendarOptions = shallowRef({
   plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
   initialView: 'dayGridMonth',
-  views: { dayGridMonth: { eventDisplay: 'none' } },
+  datesSet: ({ view }) => { activeView.value = view.type },
   dayCellDidMount: mountMonthCell,
   dayCellWillUnmount: unmountMonthCell,
   headerToolbar: {
@@ -190,7 +193,7 @@ const calendarOptions = shallowRef({
   },
 })
 
-// 首次挂载和后续数据变化时，都通过 FullCalendar 原生 API 同步事件。
+// 切换视图或更新数据时，同步 FullCalendar 的原生事件。
 function syncEvents(newEvents) {
   const api = calendarRef.value?.getApi()
   if (!api) return
@@ -202,11 +205,11 @@ function syncEvents(newEvents) {
 
 onMounted(() => {
   narrow.addEventListener('change', updateEventLimit)
-  syncEvents(fcEvents.value)
+  syncEvents(nativeEvents.value)
 })
 onBeforeUnmount(() => narrow.removeEventListener('change', updateEventLimit))
 
-watch(fcEvents, syncEvents, { flush: 'post' })
+watch(nativeEvents, syncEvents, { flush: 'post' })
 </script>
 
 <style scoped>
