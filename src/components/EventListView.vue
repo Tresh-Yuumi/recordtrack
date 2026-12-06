@@ -12,27 +12,23 @@
 
     <template v-else>
       <!-- 每条行程卡片 -->
-      <div
+      <button
         v-for="event in monthEvents"
         :key="event.id"
+        type="button"
         class="event-card"
         @click="emit('eventClick', { extendedProps: event })"
       >
-        <div class="card-date">
+        <span class="card-date">
           <span class="date-day" :class="{ 'date-range-wide': isCrossMonth(event) }">{{ formatDateRange(event) }}</span>
           <span class="date-week">{{ formatWeekday(event.start_date) }}</span>
-        </div>
-        <div class="card-artists">
-          <span
-            v-for="a in getEventArtists(event)"
-            :key="a.id"
-            class="artist-icon"
-            :title="a.name"
-          >{{ a.emoji }}</span>
-        </div>
-        <div class="card-title">{{ event.title }}</div>
-        <div class="card-time">{{ formatTime(event) }}</div>
-      </div>
+        </span>
+        <span class="card-artists">
+          <ParticipantMark :artists="getEventArtists(event)" />
+        </span>
+        <span class="card-title">{{ event.title }}</span>
+        <span class="card-time">{{ formatTime(event) }}</span>
+      </button>
     </template>
   </div>
 </template>
@@ -41,6 +37,7 @@
 import { computed, ref } from 'vue'
 import { NText } from 'naive-ui'
 import { eventOverlapsMonth } from '../lib/dateRange.js'
+import ParticipantMark from './ParticipantMark.vue'
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
@@ -146,17 +143,27 @@ function formatTime(event) {
 .month-toolbar button:focus-visible { outline: 2px solid #262626; outline-offset: 2px; }
 
 .event-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: 72px 34px minmax(0, 1fr) max-content;
   align-items: center;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   gap: 12px;
   padding: 10px 8px;
-  border-radius: 8px;
+  border-radius: 0;
   cursor: pointer;
   transition: background 0.15s;
-  border-bottom: 1px solid #eeeeee;
+  border-bottom: 1px solid var(--rt-line);
+}
+.event-card:focus-visible {
+  outline: 2px solid #262626;
+  outline-offset: -2px;
 }
 .event-card:hover {
-  background: #f5f5f5;
+  background: var(--rt-paper);
 }
 .event-card:last-child {
   border-bottom: none;
@@ -172,7 +179,7 @@ function formatTime(event) {
 .date-day {
   font-size: 18px;
   font-weight: 700;
-  color: #262626;
+  color: var(--rt-accent);
 }
 .date-day.date-range-wide { font-size: 12px; letter-spacing: -.03em; }
 .date-week {
@@ -181,17 +188,13 @@ function formatTime(event) {
 }
 
 .card-artists {
-  display: flex;
-  gap: 2px;
-  font-size: 15px;
-  min-width: 36px;
-}
-.artist-icon {
-  cursor: default;
+  display: grid;
+  place-items: center;
+  --participant-size: 28px;
 }
 
 .card-title {
-  flex: 1;
+  min-width: 0;
   font-size: 14px;
   color: #262626;
   white-space: nowrap;
@@ -205,5 +208,24 @@ function formatTime(event) {
   white-space: nowrap;
   min-width: 60px;
   text-align: right;
+}
+
+@media (max-width: 600px) {
+  .list-view { padding: 0; }
+  .month-toolbar { gap: 6px; padding-bottom: 4px; margin-bottom: 0; }
+  .month-toolbar button { padding-inline: 7px; }
+  .event-card {
+    grid-template-columns: 36px 28px minmax(0, 1fr) max-content;
+    min-height: 48px;
+    gap: 6px;
+    padding: 4px 3px;
+    border-radius: 0;
+  }
+  .card-date { min-width: 0; }
+  .date-day { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .date-day.date-range-wide { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+  .card-artists { --participant-size: 24px; }
+  .card-title { font-size: 13px; }
+  .card-time { min-width: 0; font-size: 11px; font-variant-numeric: tabular-nums; }
 }
 </style>

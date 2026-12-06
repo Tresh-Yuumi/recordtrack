@@ -12,7 +12,7 @@
           @click.stop="emit('eventClick', event.extendedProps)"
         >
           <span class="calendar-event-content">
-            <span v-if="event.extendedProps.artistIcons" class="calendar-event-icons">{{ event.extendedProps.artistIcons }}</span><span class="calendar-event-title">{{ event.title }}</span>
+            <ParticipantMark :artists="getEventArtists(event.extendedProps)" class="calendar-participants" /><span class="calendar-event-title">{{ event.title }}</span>
           </span>
         </button>
         <button
@@ -31,7 +31,7 @@
       </form>
       <div class="month-dialog-events">
         <button v-for="event in selectedEvents" :key="event.id" type="button" @click="openDayEvent(event)">
-          {{ event.extendedProps.artistIcons }} {{ event.title }}
+          <ParticipantMark :artists="getEventArtists(event.extendedProps)" /> {{ event.title }}
         </button>
       </div>
     </dialog>
@@ -45,6 +45,8 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import { getFullCalendarEndDate, getInclusiveEndDate } from '../lib/dateRange.js'
+import ParticipantMark from './ParticipantMark.vue'
+import { participantIcon } from '../lib/participantIcons.js'
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
@@ -86,10 +88,6 @@ function getEventArtists(dbEvent) {
 }
 
 function formatEventForCalendar(dbEvent) {
-  const eventArtists = getEventArtists(dbEvent)
-  // 日历中仅显示艺人图标（爱心），不显示名字
-  const artistIcons = eventArtists.map((a) => a.emoji || '').join('')
-
   const startStr = dbEvent.is_all_day
     ? dbEvent.start_date
     : `${dbEvent.start_date}T${dbEvent.start_time || '00:00'}`
@@ -107,7 +105,7 @@ function formatEventForCalendar(dbEvent) {
     backgroundColor: '#737373',
     borderColor: '#525252',
     textColor: '#fff',
-    extendedProps: { ...dbEvent, artistIcons },
+    extendedProps: { ...dbEvent },
   }
 }
 
@@ -115,15 +113,22 @@ function renderEventContent(arg) {
   const content = document.createElement('div')
   content.className = 'calendar-event-content'
 
-  const icons = document.createElement('span')
-  icons.className = 'calendar-event-icons'
-  icons.textContent = arg.event.extendedProps.artistIcons || ''
+  const artists = getEventArtists(arg.event.extendedProps)
+  const icon = participantIcon(artists)
+  const mark = document.createElement(icon ? 'img' : 'span')
+  mark.className = 'calendar-participants'
+  if (icon) {
+    mark.src = icon
+    mark.alt = artists.map(artist => artist.name).join('、')
+  } else {
+    mark.textContent = artists.map(artist => artist.emoji || artist.name.slice(0, 1)).join('')
+  }
 
   const title = document.createElement('span')
   title.className = 'calendar-event-title'
   title.textContent = arg.event.title
 
-  if (icons.textContent) content.append(icons)
+  if (artists.length) content.append(mark)
   content.append(title)
   return { domNodes: [content] }
 }
@@ -219,7 +224,7 @@ watch(fcEvents, syncEvents, { flush: 'post' })
   --fc-button-active-bg-color: #525252;
   --fc-button-active-border-color: #525252;
   --fc-today-bg-color: rgba(115, 115, 115, .10);
-  --fc-border-color: #d4d4d4;
+  --fc-border-color: var(--rt-line);
 }
 :deep(.fc .fc-toolbar-title) {
   font-size: 1.2em;
@@ -243,24 +248,27 @@ watch(fcEvents, syncEvents, { flush: 'post' })
   font-size: 11px;
   line-height: 1.2;
 }
-:deep(.fc .calendar-event-icons) {
+:deep(.calendar-participants) {
+  --participant-size: 15px;
+  width: var(--participant-size);
+  height: var(--participant-size);
+  vertical-align: -3px;
   margin-right: 2px;
-  font-size: 8px;
-  white-space: nowrap;
+  object-fit: contain;
 }
 :deep(.fc .calendar-event-title) {
-  font-family: 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue Condensed', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-stretch: condensed;
+  font-family: var(--rt-font);
   font-weight: 500;
   letter-spacing: -.2px;
 }
 
 :deep(.fc-dayGridMonth-view) {
-  --fc-border-color: #e5e5e5;
+  --fc-border-color: var(--rt-line);
+  --fc-today-bg-color: var(--rt-soft);
 }
 :deep(.fc-dayGridMonth-view .fc-col-header-cell) {
-  background: #f7f7f7;
-  color: #595959;
+  background: var(--rt-paper);
+  color: var(--rt-muted);
 }
 :deep(.fc-dayGridMonth-view .fc-daygrid-day-frame) {
   min-height: 84px;
@@ -280,7 +288,7 @@ watch(fcEvents, syncEvents, { flush: 'post' })
 }
 :deep(.fc-dayGridMonth-view .fc-day-today .fc-daygrid-day-number) {
   color: white;
-  background: #292929;
+  background: var(--rt-accent);
   border-radius: 999px;
 }
 .month-events {
@@ -298,7 +306,7 @@ watch(fcEvents, syncEvents, { flush: 'post' })
 }
 :deep(.fc .month-event) {
   margin: 0;
-  border: .5px solid #858585;
+  border: 1px solid #ddd8e4;
   background: #fff;
 }
 .month-event .calendar-event-title {
@@ -358,15 +366,14 @@ watch(fcEvents, syncEvents, { flush: 'post' })
   :deep(.fc .fc-event:not(.month-event)) { margin-top: 1px; }
   :deep(.fc .fc-event) { padding: 1px 2px; }
   :deep(.fc .calendar-event-content) { max-height: 2.3em; font-size: 9.5px; line-height: 1.15; }
-  :deep(.fc .calendar-event-icons) { margin-right: 1px; font-size: 7.5px; }
   :deep(.fc .calendar-event-title) { letter-spacing: -.25px; }
   :deep(.fc-dayGridMonth-view .fc-daygrid-day-frame) { min-height: 72px; }
   .month-events { padding-inline: 1px; }
+  :deep(.calendar-participants) { --participant-size: 12px; margin-right: 1px; }
   .month-event .calendar-event-title { font-weight: 500; }
 }
 @media (max-width: 360px) {
   :deep(.fc .fc-button) { font-size: .75em; }
   :deep(.fc .calendar-event-content) { font-size: 9px; }
-  :deep(.fc .calendar-event-icons) { font-size: 7px; }
 }
 </style>

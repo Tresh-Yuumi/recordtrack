@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>Perth、Santa 和 Domiia 三人</title>
+  <g>
+<path transform="translate(20.25 4.5) scale(0.77)" d="M0-2.2Q.3-.3 2.2 0Q.3.3 0 2.2Q-.3.3-2.2 0Q-.3-.3 0-2.2Z" fill="#EF728B"/>
+    <g transform="translate(11.8 6.35) rotate(-10) scale(0.59)">
+      <path d="M0 7.6C-.48 7.6-.95 7.47-1.49 7.12C-5 4.89-8.69 1.87-8.82-1.71C-8.95-4.94-7.08-7.22-4.52-7.22C-2.63-7.22-1.04-6.17 0-4.67C1.04-6.17 2.63-7.22 4.52-7.22C7.08-7.22 8.95-4.94 8.82-1.71C8.69 1.87 5 4.89 1.49 7.12C.95 7.47.48 7.6 0 7.6Z" fill="#38323B" stroke="#2B242F" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M-6.93 2.06C-4.54 4.18-2.16 5.12.43 4.98C2.95 4.86 5.43 3.53 7.29 1.6C5.98 3.79 3.21 5.77 1.22 7.02C.48 7.47-.53 7.47-1.27 7.01C-3.38 5.68-5.62 3.89-6.93 2.06Z" fill="#28222D"/>
+      <path d="M-6.52-3.63Q-6.16-4.85-4.85-5.15" fill="none" stroke="#746570" stroke-width="1.02" stroke-linecap="round"/>
+      <ellipse cx="-3.7" cy="1.31" rx="1.03" ry=".52" fill="#C18399"/>
+      <ellipse cx="3.7" cy="1.31" rx="1.03" ry=".52" fill="#C18399"/>
+      <circle cx="-2" cy="-.31" r=".68" fill="#FFF6F8"/>
+      <circle cx="2" cy="-.31" r=".68" fill="#FFF6F8"/>
+      <path d="M-.91.98Q0 2 .91.98" fill="none" stroke="#FFF6F8" stroke-width=".76" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(6.8 15.45) rotate(-14) scale(0.61)">
+      <path d="M0 7.6C-.48 7.6-.95 7.47-1.49 7.12C-5 4.89-8.69 1.87-8.82-1.71C-8.95-4.94-7.08-7.22-4.52-7.22C-2.63-7.22-1.04-6.17 0-4.67C1.04-6.17 2.63-7.22 4.52-7.22C7.08-7.22 8.95-4.94 8.82-1.71C8.69 1.87 5 4.89 1.49 7.12C.95 7.47.48 7.6 0 7.6Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.1" stroke-linejoin="round"/>
+      <path d="M0 7.6C-.48 7.6-.95 7.47-1.49 7.12C-5 4.89-8.69 1.87-8.82-1.71C-8.95-4.94-7.08-7.22-4.52-7.22C-2.63-7.22-1.04-6.17 0-4.67C1.04-6.17 2.63-7.22 4.52-7.22C7.08-7.22 8.95-4.94 8.82-1.71C8.69 1.87 5 4.89 1.49 7.12C.95 7.47.48 7.6 0 7.6Z" fill="#FFFDFD" stroke="#6F5768" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M-6.93 2.06C-4.54 4.18-2.16 5.12.43 4.98C2.95 4.86 5.43 3.53 7.29 1.6C5.98 3.79 3.21 5.77 1.22 7.02C.48 7.47-.53 7.47-1.27 7.01C-3.38 5.68-5.62 3.89-6.93 2.06Z" fill="#F3E3EA"/>
+      <path d="M-6.52-3.63Q-6.16-4.85-4.85-5.15" fill="none" stroke="#EBD2DC" stroke-width="1.02" stroke-linecap="round"/>
+      <ellipse cx="-3.7" cy="1.31" rx="1.03" ry=".52" fill="#F3A8BB"/>
+      <ellipse cx="3.7" cy="1.31" rx="1.03" ry=".52" fill="#F3A8BB"/>
+      <circle cx="-2" cy="-.31" r=".68" fill="#604050"/>
+      <circle cx="2" cy="-.31" r=".68" fill="#604050"/>
+      <path d="M-.91.98Q0 2 .91.98" fill="none" stroke="#604050" stroke-width=".76" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(16.9 15.35) rotate(15) scale(0.64)">
+      <path d="M0 7.6C-.48 7.6-.95 7.47-1.49 7.12C-5 4.89-8.69 1.87-8.82-1.71C-8.95-4.94-7.08-7.22-4.52-7.22C-2.63-7.22-1.04-6.17 0-4.67C1.04-6.17 2.63-7.22 4.52-7.22C7.08-7.22 8.95-4.94 8.82-1.71C8.69 1.87 5 4.89 1.49 7.12C.95 7.47.48 7.6 0 7.6Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.1" stroke-linejoin="round"/>
+      <path d="M0 7.6C-.48 7.6-.95 7.47-1.49 7.12C-5 4.89-8.69 1.87-8.82-1.71C-8.95-4.94-7.08-7.22-4.52-7.22C-2.63-7.22-1.04-6.17 0-4.67C1.04-6.17 2.63-7.22 4.52-7.22C7.08-7.22 8.95-4.94 8.82-1.71C8.69 1.87 5 4.89 1.49 7.12C.95 7.47.48 7.6 0 7.6Z" fill="#EB526A" stroke="#A42E48" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M-6.93 2.06C-4.54 4.18-2.16 5.12.43 4.98C2.95 4.86 5.43 3.53 7.29 1.6C5.98 3.79 3.21 5.77 1.22 7.02C.48 7.47-.53 7.47-1.27 7.01C-3.38 5.68-5.62 3.89-6.93 2.06Z" fill="#D83A57"/>
+      <path d="M-6.52-3.63Q-6.16-4.85-4.85-5.15" fill="none" stroke="#FFC3CC" stroke-width="1.02" stroke-linecap="round"/>
+      <ellipse cx="-3.7" cy="1.31" rx="1.03" ry=".52" fill="#FFACB8"/>
+      <ellipse cx="3.7" cy="1.31" rx="1.03" ry=".52" fill="#FFACB8"/>
+      <circle cx="-2" cy="-.31" r=".68" fill="#622238"/>
+      <path d="M1.35-.11Q1.99-.76 2.66-.14" fill="none" stroke="#622238" stroke-width=".79" stroke-linecap="round"/>
+      <path d="M-.91.98Q0 2 .91.98" fill="none" stroke="#622238" stroke-width=".76" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

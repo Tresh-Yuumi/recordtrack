@@ -53,7 +53,7 @@
               <span class="event-meta">
                 <span>{{ event.location || '地点待定' }}</span>
                 <span class="event-artist-hearts" aria-label="参与艺人">
-                  <i v-for="artist in getEventArtists(event)" :key="artist.id" :title="artist.name">{{ artist.emoji }}</i>
+                  <ParticipantMark :artists="getEventArtists(event)" dark-poster />
                 </span>
               </span>
             </span>
@@ -68,6 +68,7 @@
 </template>
 
 <script setup>
+import ParticipantMark from './ParticipantMark.vue'
 import { computed, onMounted, ref } from 'vue'
 import { eventOverlapsMonth } from '../lib/dateRange.js'
 import '@fontsource/anton/latin-400.css'
@@ -274,6 +275,7 @@ function triggerPosterDownload(blob) {
 .download-poster-button:focus-visible { outline: 2px solid #262626; outline-offset: 2px; }
 .download-poster-button:disabled { cursor: wait; opacity: .58; }
 .schedule-poster {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
   --poster-white: #f7f7f4;
   --poster-muted: #a3a3a3;
   width: min(100%, 860px);
@@ -323,7 +325,7 @@ function triggerPosterDownload(blob) {
 .event-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--poster-muted); font-size: 12px; }
 .event-meta > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-artist-hearts { display: inline-flex; flex: 0 0 auto; gap: 2px; }
-.event-artist-hearts i { font-size: 11px; font-style: normal; }
+.event-artist-hearts { --participant-size: 24px; }
 .poster-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 80px 20px; border-block: 1px solid #404040; }
 .poster-empty span { color: var(--poster-muted); font-size: 12px; }
 .poster-footer { display: flex; justify-content: space-between; gap: 16px; padding: 14px clamp(18px, 5vw, 48px); background: #050505; color: #a3a3a3; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 10px; letter-spacing: .06em; }

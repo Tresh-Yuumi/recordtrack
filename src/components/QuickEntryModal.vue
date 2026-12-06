@@ -62,7 +62,7 @@
             </n-form-item-gi>
             <n-form-item-gi label="艺人" :validation-status="!item.artist_ids.length ? 'error' : undefined">
               <n-select
-                v-model:value="item.artist_ids" multiple :options="artistOptions"
+                v-model:value="item.artist_ids" multiple :options="artistOptions" :render-label="renderArtistLabel"
                 placeholder="请选择艺人" @update:value="refreshAll"
               />
             </n-form-item-gi>
@@ -125,7 +125,8 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, h } from 'vue'
+import ParticipantMark from './ParticipantMark.vue'
 import {
   NModal, NAlert, NForm, NFormItem, NFormItemGi, NInput, NInputNumber, NButton,
   NSpace, NTag, NText, NGrid, NSelect, NDatePicker, NCheckbox,
@@ -148,7 +149,12 @@ const defaultYear = ref(new Date().getFullYear())
 const items = ref([])
 const saving = ref(false)
 
-const artistOptions = computed(() => props.artists.map((artist) => ({ label: `${artist.emoji || ''} ${artist.name}`, value: artist.id })))
+const artistOptions = computed(() => props.artists.map((artist) => ({ label: artist.name, value: artist.id, artist })))
+function renderArtistLabel(option) {
+  return h('span', { class: 'quick-artist-label' }, [
+    h(ParticipantMark, { artists: [option.artist] }), option.label,
+  ])
+}
 const parsing = ref(false)
 const parseMethod = ref('ai')
 const parseNotice = ref('')
@@ -301,6 +307,7 @@ function handleSave() {
 </script>
 
 <style scoped>
+.quick-artist-label { display: inline-flex; align-items: center; gap: 4px; --participant-size: 18px; }
 .quick-entry-modal { width: min(94vw, 900px); max-height: 92dvh; }
 .parse-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .result-list { max-height: 65dvh; overflow-y: auto; padding-right: 4px; }

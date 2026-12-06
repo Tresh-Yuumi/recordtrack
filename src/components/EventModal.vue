@@ -19,7 +19,7 @@
               :color="{ color: '#000', textColor: '#fff' }"
               size="small"
             >
-              {{ a.emoji }} {{ a.name }}
+              <ParticipantMark :artists="[a]" /> {{ a.name }}
             </n-tag>
           </n-space>
         </n-descriptions-item>
@@ -91,7 +91,7 @@
               }"
               @click="toggleArtist(a.id)"
             >
-              {{ a.emoji || '' }} {{ a.name }}
+              <ParticipantMark :artists="[a]" /> {{ a.name }}
             </n-tag>
           </n-space>
         </n-form-item>
@@ -271,6 +271,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
+import ParticipantMark from './ParticipantMark.vue'
 import {
   NModal, NForm, NFormItem, NFormItemGi, NGrid, NInput, NSelect, NButton, NSpace,
   NTag, NDatePicker, NTimePicker, NSwitch, NUpload, NImage,
