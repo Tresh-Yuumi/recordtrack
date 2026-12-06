@@ -52,7 +52,7 @@ const props = defineProps({
   events: { type: Array, default: () => [] },
   artists: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['dateClick', 'eventClick'])
+const emit = defineEmits(['dateClick', 'eventClick', 'monthChange'])
 
 const calendarRef = ref(null)
 const dayDialog = ref(null)
@@ -161,7 +161,11 @@ function openDayEvent(event) {
 const calendarOptions = shallowRef({
   plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
   initialView: 'dayGridMonth',
-  datesSet: ({ view }) => { activeView.value = view.type },
+  datesSet: ({ view }) => {
+    activeView.value = view.type
+    const date = view.type === 'dayGridMonth' ? view.currentStart : view.calendar.getDate()
+    emit('monthChange', view.calendar.formatIso(date, true).slice(0, 7))
+  },
   dayCellDidMount: mountMonthCell,
   dayCellWillUnmount: unmountMonthCell,
   headerToolbar: {
@@ -186,7 +190,7 @@ const calendarOptions = shallowRef({
   displayEventTime: false,
   eventContent: renderEventContent,
   dateClick: (arg) => {
-    emit('dateClick', arg.dateStr)
+    emit('dateClick', arg.dateStr, Boolean(arg.jsEvent.target.closest('.fc-daygrid-day-number')))
   },
   eventClick: (arg) => {
     emit('eventClick', arg.event)
@@ -314,6 +318,10 @@ watch(nativeEvents, syncEvents, { flush: 'post' })
 }
 .month-event .calendar-event-title {
   font-weight: 600;
+}
+@media (min-width: 801px) {
+  .month-event .calendar-event-content { -webkit-line-clamp: 3; max-height: 3.6em; }
+  :deep(.fc-dayGridMonth-view .fc-daygrid-day-number) { cursor: pointer; }
 }
 .month-more {
   align-self: start;

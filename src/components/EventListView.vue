@@ -1,6 +1,7 @@
 <template>
-  <div class="list-view">
-    <div class="month-toolbar" aria-label="列表月份切换">
+  <div class="list-view" :class="{ 'list-view-compact': compact }">
+    <h2 v-if="compact" class="compact-month" aria-live="polite">{{ monthLabel }}</h2>
+    <div v-else class="month-toolbar" aria-label="列表月份切换">
       <button type="button" @click="changeMonth(-1)">‹ 上月</button>
       <strong aria-live="polite" aria-atomic="true">{{ monthLabel }}</strong>
       <button type="button" @click="changeMonth(1)">下月 ›</button>
@@ -10,7 +11,7 @@
       <n-text depth="3">本月暂无符合条件的行程</n-text>
     </div>
 
-    <template v-else>
+    <div v-else ref="rows" class="event-rows" :tabindex="compact ? 0 : undefined" :aria-label="compact ? '滚动查看本月行程' : undefined">
       <!-- 每条行程卡片 -->
       <button
         v-for="event in monthEvents"
@@ -29,19 +30,22 @@
         <span class="card-title">{{ event.title }}</span>
         <span class="card-time">{{ formatTime(event) }}</span>
       </button>
-    </template>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NText } from 'naive-ui'
-import { eventOverlapsMonth } from '../lib/dateRange.js'
+import { eventOverlapsMonth, getInclusiveEndDate } from '../lib/dateRange.js'
 import ParticipantMark from './ParticipantMark.vue'
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
   artists: { type: Array, default: () => [] },
+  month: { type: String, default: '' },
+  focusDate: { type: String, default: '' },
+  compact: Boolean,
 })
 const emit = defineEmits(['eventClick'])
 
@@ -52,13 +56,28 @@ function getCurrentMonth() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 const selectedMonth = ref(getCurrentMonth())
+const visibleMonth = computed(() => props.month || selectedMonth.value)
+const rows = ref(null)
 const monthLabel = computed(() => {
-  const [year, month] = selectedMonth.value.split('-')
+  const [year, month] = visibleMonth.value.split('-')
   return `${year}年${Number(month)}月`
 })
 const monthEvents = computed(() => props.events
-  .filter((event) => eventOverlapsMonth(event, selectedMonth.value))
+  .filter((event) => eventOverlapsMonth(event, visibleMonth.value))
   .sort((a, b) => `${a.start_date}${a.start_time || ''}`.localeCompare(`${b.start_date}${b.start_time || ''}`)))
+
+watch([visibleMonth, () => props.focusDate], ([, day]) => {
+  const list = rows.value
+  if (!props.compact || !list) return
+  if (!day) {
+    list.scrollTop = 0
+    return
+  }
+  const covering = monthEvents.value.findIndex((event) => event.start_date <= day && getInclusiveEndDate(event) >= day)
+  const following = monthEvents.value.findIndex((event) => event.start_date > day)
+  const row = list.children[covering >= 0 ? covering : following]
+  list.scrollTop = row ? row.offsetTop : list.scrollHeight
+}, { flush: 'post' })
 
 function changeMonth(offset) {
   const [year, month] = selectedMonth.value.split('-').map(Number)
@@ -209,6 +228,17 @@ function formatTime(event) {
   min-width: 60px;
   text-align: right;
 }
+
+.list-view-compact { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px; min-height: 0; }
+.compact-month { margin: 0; padding: 4px 3px 10px; color: var(--rt-accent); font-size: 17px; border-bottom: 1px solid var(--rt-line); }
+.list-view-compact .event-rows { position: relative; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.list-view-compact .event-card { grid-template-columns: 36px 28px minmax(0, 1fr) max-content; min-height: 48px; gap: 6px; padding: 4px 3px; }
+.list-view-compact .card-date { min-width: 0; }
+.list-view-compact .date-day { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.list-view-compact .date-range-wide { font-size: 12px; }
+.list-view-compact .card-artists { --participant-size: 24px; }
+.list-view-compact .card-title { font-size: 13px; }
+.list-view-compact .card-time { min-width: 0; font-size: 11px; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 600px) {
   .list-view { padding: 0; }

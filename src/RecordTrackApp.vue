@@ -52,11 +52,19 @@
         </div>
       </section>
 
-      <main class="content-area" @mouseenter="preloadEventModal">
-        <CalendarView
-          v-if="viewMode === 'calendar'" :events="filteredEvents" :artists="artists" :loading="loading"
-          @date-click="handleDateClick" @event-click="openDetail"
-        />
+      <main :class="viewMode === 'calendar' ? 'calendar-layout' : 'content-area'" @mouseenter="preloadEventModal">
+        <template v-if="viewMode === 'calendar'">
+          <div class="content-area">
+            <CalendarView :events="filteredEvents" :artists="artists" :loading="loading"
+              @date-click="handleDateClick" @month-change="handleCalendarMonthChange" @event-click="openDetail"
+            />
+          </div>
+          <aside class="content-area calendar-agenda" aria-label="日历当月行程">
+            <EventListView :events="filteredEvents" :artists="artists" :month="calendarMonth"
+              :focus-date="calendarFocusDate" compact @event-click="openDetail"
+            />
+          </aside>
+        </template>
         <EventListView v-else-if="viewMode === 'list'" :events="filteredEvents" :artists="artists" @event-click="openDetail" />
         <MonthlyCardView
           v-else
@@ -143,6 +151,8 @@ const showLogin = ref(props.initialMode === 'admin')
 const adminPassword = ref('')
 const loginLoading = ref(false)
 const viewMode = ref(window.matchMedia('(max-width: 767px)').matches ? 'list' : 'calendar')
+const calendarMonth = ref(todayLocal().slice(0, 7))
+const calendarFocusDate = ref('')
 const isAdmin = computed(() => accessMode.value === 'admin')
 const ADMIN_SESSION_CACHE_KEY = 'record-track-admin-session'
 const ADMIN_SESSION_CACHE_TTL = 5 * 60 * 1000
@@ -219,7 +229,18 @@ function todayLocal() {
   return new Date(now.getTime() - offset).toISOString().slice(0, 10)
 }
 function toggleFilter(id) { activeFilter.value = activeFilter.value === id ? null : id }
-function handleDateClick(date) { if (isAdmin.value) openCreate(date) }
+function handleCalendarMonthChange(month) {
+  if (calendarMonth.value === month) return
+  calendarMonth.value = month
+  calendarFocusDate.value = ''
+}
+
+function handleDateClick(date, isDateNumber) {
+  const day = date.slice(0, 10)
+  calendarFocusDate.value = day
+  if (isDateNumber && window.matchMedia('(min-width: 801px)').matches) return
+  if (isAdmin.value) openCreate(date)
+}
 
 function openCreate(date) {
   if (!isAdmin.value) return
@@ -376,6 +397,12 @@ const themeOverrides = {
 .app-title span { font-size: 12px; color: var(--rt-muted); letter-spacing: .04em; margin-left: 4px; }
 .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .content-area { min-width: 0; background: var(--rt-surface); border: 1px solid var(--rt-line); border-radius: 10px; padding: clamp(8px, 2vw, 20px); }
+.calendar-agenda { display: none; }
+@media (min-width: 801px) {
+  .app-wrapper:has(.calendar-layout) { max-width: 1440px; padding-inline: 12px; }
+  .calendar-layout { width: 100%; max-width: 1280px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; }
+  .calendar-agenda { display: block; position: relative; padding: 0; }
+}
 .filter-bar { padding: 4px 0; }
 .filter-row { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 12px; }
 .artist-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
