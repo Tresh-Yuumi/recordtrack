@@ -39,10 +39,10 @@
               :disabled="uploadingEventId === event.id"
               @change="handleImageChange($event, event)"
             />
-            <img :src="getCardImageUrl(event)" alt="" loading="lazy" />
+            <img :src="getCardImageUrl(event)" :class="{ 'is-perth-default': getCardImageUrl(event) === perthCardImageUrl }" alt="" loading="lazy" />
           </label>
           <span v-else class="event-image" aria-hidden="true">
-            <img :src="getCardImageUrl(event)" alt="" loading="lazy" />
+            <img :src="getCardImageUrl(event)" :class="{ 'is-perth-default': getCardImageUrl(event) === perthCardImageUrl }" alt="" loading="lazy" />
           </span>
           <button type="button" class="event-details" @click="emit('eventClick', { extendedProps: event })">
             <span class="event-date" :class="{ 'is-cross-month': isCrossMonth(event) }" :data-tone="index % 4">
@@ -322,6 +322,7 @@ function triggerPosterDownload(blob) {
 .event-details:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .event-image { position: relative; display: block; align-self: center; width: calc(100% - 14px); height: 88px; min-width: 0; margin-right: 14px; overflow: hidden; border: 1px solid #3f3f3f; background: linear-gradient(145deg, #191919, #252525); }
 .event-image img { width: 100%; height: 100%; object-fit: cover; }
+.event-image img.is-perth-default { object-position: center 12%; }
 .event-image-upload { cursor: pointer; }
 .event-image-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .event-image-upload:hover, .event-image-upload:focus-within { border-color: #f5f5f5; }
