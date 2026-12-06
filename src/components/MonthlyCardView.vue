@@ -39,10 +39,10 @@
               :disabled="uploadingEventId === event.id"
               @change="handleImageChange($event, event)"
             />
-            <img :src="event.card_image_url || defaultCardImageUrl" alt="" loading="lazy" />
+            <img :src="getCardImageUrl(event)" alt="" loading="lazy" />
           </label>
           <span v-else class="event-image" aria-hidden="true">
-            <img :src="event.card_image_url || defaultCardImageUrl" alt="" loading="lazy" />
+            <img :src="getCardImageUrl(event)" alt="" loading="lazy" />
           </span>
           <button type="button" class="event-details" @click="emit('eventClick', { extendedProps: event })">
             <span class="event-date" :class="{ 'is-cross-month': isCrossMonth(event) }" :data-tone="index % 4">
@@ -69,6 +69,9 @@
 
 <script setup>
 import ParticipantMark from './ParticipantMark.vue'
+import santaCardImageUrl from '../assets/monthly-card-santa.jpg'
+import perthCardImageUrl from '../assets/monthly-card-perth.jpg'
+import domiiaCardImageUrl from '../assets/monthly-card-domiia.jpg'
 import { computed, onMounted, ref } from 'vue'
 import { eventOverlapsMonth } from '../lib/dateRange.js'
 import '@fontsource/anton/latin-400.css'
@@ -81,6 +84,13 @@ const props = defineProps({
 })
 const emit = defineEmits(['eventClick', 'imageUpload', 'downloadError'])
 const defaultCardImageUrl = '/monthly-card-default.jpg'
+const artistCardImageUrls = {
+  domiia: domiiaCardImageUrl,
+  santa: santaCardImageUrl,
+  'domiia+santa': santaCardImageUrl,
+  perth: perthCardImageUrl,
+  'domiia+perth': perthCardImageUrl,
+}
 const posterRef = ref(null)
 const downloading = ref(false)
 let posterRendererPromise = null
@@ -129,6 +139,13 @@ function getArtistIds(event) {
 function getEventArtists(event) {
   const ids = getArtistIds(event)
   return ids.map((id) => props.artists.find((artist) => artist.id === id)).filter(Boolean)
+}
+function getCardImageUrl(event) {
+  if (event.card_image_url) return event.card_image_url
+  const artists = getEventArtists(event)
+  if (artists.length !== getArtistIds(event).length) return defaultCardImageUrl
+  const combination = [...new Set(artists.map((artist) => artist.name.trim().toLowerCase()))].sort().join('+')
+  return Object.hasOwn(artistCardImageUrls, combination) ? artistCardImageUrls[combination] : defaultCardImageUrl
 }
 function formatDate(event) {
   const startDate = event.start_date || ''
