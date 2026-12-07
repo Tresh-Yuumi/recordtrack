@@ -1,14 +1,5 @@
 <template>
   <div ref="calendarContainer" class="calendar-container">
-    <div v-show="activeView === 'dayGridMonth'" class="calendar-export-tools">
-      <button type="button" class="calendar-export-button" :disabled="exporting || loading" :aria-busy="exporting" @click="downloadCalendar">
-        {{ exporting ? '生成中…' : '导出日历和列表' }}
-      </button>
-      <div v-if="exportFiles.length" class="calendar-export-files">
-        <span role="status">若未自动下载：</span>
-        <a v-for="file in exportFiles" :key="file.name" :href="file.url" :download="file.name">{{ file.label }}</a>
-      </div>
-    </div>
     <FullCalendar ref="calendarRef" :options="calendarOptions" />
     <Teleport v-for="cell in monthCells" :key="cell.targetId" :to="cell.target">
       <div v-if="cell.events.length" class="month-events">
@@ -48,7 +39,7 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -150,6 +141,7 @@ function renderEventContent(arg) {
 
 const fcEvents = computed(() => props.events.map(formatEventForCalendar))
 const activeView = ref('dayGridMonth')
+const canExport = computed(() => activeView.value === 'dayGridMonth')
 // 月视图由日期格自行绘制，只有周、日视图需要原生事件。
 const nativeEvents = computed(() => activeView.value === 'dayGridMonth' ? [] : fcEvents.value)
 const orderedEvents = computed(() => [...fcEvents.value].sort((a, b) => a.start.localeCompare(b.start)))
@@ -224,8 +216,14 @@ async function downloadCalendar() {
       { name: `recordtrack-calendar-${month}.png`, label: '下载日历', url: URL.createObjectURL(blob) },
       { name: `recordtrack-list-${month}.png`, label: '下载列表', url: URL.createObjectURL(listBlob) },
     ]
-    await nextTick()
-    calendarContainer.value?.querySelectorAll('.calendar-export-files a').forEach((link) => link.click())
+    for (const { name, url } of exportFiles.value) {
+      const link = document.createElement('a')
+      link.href = url
+      link.download = name
+      document.body.append(link)
+      link.click()
+      link.remove()
+    }
   } catch {
     emit('downloadError')
   } finally {
@@ -233,6 +231,8 @@ async function downloadCalendar() {
     exporting.value = false
   }
 }
+
+defineExpose({ canExport, exporting, exportFiles, downloadCalendar })
 
 function openDay(cell) {
   selectedDate.value = cell.date
@@ -499,11 +499,6 @@ watch(nativeEvents, syncEvents, { flush: 'post' })
   :deep(.fc .fc-button) { font-size: .75em; }
   :deep(.fc .calendar-event-content) { font-size: 9px; }
 }
-.calendar-export-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.calendar-export-button { min-height: 44px; padding: 0 10px; border: 1px solid var(--rt-ink); border-radius: 6px; background: var(--rt-ink); color: white; font: inherit; cursor: pointer; }
-.calendar-export-button:disabled { opacity: .6; cursor: wait; }
-.calendar-export-files { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--rt-muted); }
-.calendar-export-files a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rt-accent); }
 .calendar-export { box-sizing: border-box; width: 100%; height: auto; padding: 16px 9px 7px; background: white; }
 .calendar-export :deep(.fc .fc-header-toolbar) { justify-content: center; margin-bottom: 26px; }
 .calendar-export :deep(.fc .fc-toolbar-title) { font-size: 17px; }

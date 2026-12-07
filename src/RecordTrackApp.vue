@@ -55,7 +55,7 @@
       <main :class="viewMode === 'calendar' ? 'calendar-layout' : 'content-area'" @mouseenter="preloadEventModal">
         <template v-if="viewMode === 'calendar'">
           <div class="content-area">
-            <CalendarView :events="filteredEvents" :artists="artists" :loading="loading"
+            <CalendarView ref="calendarView" :events="filteredEvents" :artists="artists" :loading="loading"
               :list-events="events" :render-list-png="renderCalendarListPng"
               @date-click="handleDateClick" @month-change="handleCalendarMonthChange" @event-click="openDetail"
               @download-error="message.error('日历和列表导出失败，请稍后重试')"
@@ -82,13 +82,21 @@
         />
       </main>
 
-      <section v-if="isAdmin" class="data-management">
+      <section v-if="isAdmin || calendarView?.canExport" class="data-management">
         <n-text class="data-management-title" depth="3">数据管理</n-text>
-        <n-space :size="8">
-          <n-button size="small" @click="handleExport" :loading="loading">📥 导出备份</n-button>
-          <n-upload :show-file-list="false" accept=".json" :custom-request="handleImport">
+        <n-space :size="8" align="center">
+          <n-button v-if="isAdmin" size="small" @click="handleExport" :loading="loading">📥 导出备份</n-button>
+          <n-upload v-if="isAdmin" :show-file-list="false" accept=".json" :custom-request="handleImport">
             <n-button size="small" :loading="loading">📤 导入备份</n-button>
           </n-upload>
+          <n-button v-if="calendarView?.canExport" size="small" type="primary"
+            :disabled="loading || calendarView.exporting" :loading="calendarView.exporting"
+            :aria-busy="calendarView.exporting" @click="calendarView.downloadCalendar()"
+          >{{ calendarView.exporting ? '生成中…' : '导出日历和列表' }}</n-button>
+          <div v-if="calendarView?.canExport && calendarView.exportFiles.length" class="data-export-files">
+            <span role="status">若未自动下载：</span>
+            <a v-for="file in calendarView.exportFiles" :key="file.name" :href="file.url" :download="file.name">{{ file.label }}</a>
+          </div>
         </n-space>
       </section>
 
@@ -157,6 +165,7 @@ const loginLoading = ref(false)
 const viewMode = ref(window.matchMedia('(max-width: 767px)').matches ? 'list' : 'calendar')
 const calendarMonth = ref(todayLocal().slice(0, 7))
 const calendarFocusDate = ref('')
+const calendarView = ref(null)
 const calendarAgenda = ref(null)
 function renderCalendarListPng(month, listEvents) {
   return calendarAgenda.value?.renderListPng(month, listEvents)
@@ -424,6 +433,8 @@ const themeOverrides = {
 .mobile-only, .mobile-fab-group { display: none; }.login-modal { width: min(90vw, 420px); }
 .data-management { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px 16px; background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
 .data-management-title { flex: 0 0 auto; font-size: 13px; }
+.data-export-files { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--rt-muted); }
+.data-export-files a { color: var(--rt-accent); }
 @media (max-width: 767px) {
   .app-wrapper { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .app-header { position: sticky; top: 0; z-index: 20; background: var(--rt-paper); padding: 6px 0 8px; }
