@@ -1,6 +1,9 @@
 <template>
   <div class="list-view" :class="{ 'list-view-compact': compact, 'list-image': imageOnly }">
-    <h2 v-if="imageOnly" class="list-image-heading">{{ monthLabel }}</h2>
+    <header v-if="imageOnly" class="list-image-heading">
+      <h2>{{ monthLabel }}</h2>
+      <span>北京时间</span>
+    </header>
     <h2 v-else-if="compact" class="compact-month" aria-live="polite">{{ monthLabel }}</h2>
     <div v-else class="month-toolbar" aria-label="列表月份切换">
       <button type="button" @click="changeMonth(-1)">‹ 上月</button>
@@ -318,7 +321,9 @@ function formatTime(event) {
 .month-toolbar .export-button:disabled { opacity: .6; cursor: default; }
 .list-export-frame { position: fixed; top: 0; left: -10000px; width: 441px; pointer-events: none; }
 .list-image { padding: 10px; border: 1px solid var(--rt-line); border-radius: 9px; background: white; }
-.list-image-heading { margin: 0; padding: 5px 0 10px; font-size: 16px; border-bottom: 1px solid var(--rt-line); }
+.list-image-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 0 10px; border-bottom: 1px solid var(--rt-line); }
+.list-image-heading h2 { margin: 0; font-size: 16px; }
+.list-image-heading span { color: var(--rt-muted); font-size: 10px; font-weight: 500; white-space: nowrap; }
 .list-image .event-card { grid-template-columns: 40px 28px minmax(0, 1fr) max-content; gap: 8px; min-height: 53px; padding: 6px 3px; }
 .list-image .card-date { min-width: 0; text-align: center; }
 .list-image .date-day { font-size: 16px; overflow-wrap: anywhere; }
