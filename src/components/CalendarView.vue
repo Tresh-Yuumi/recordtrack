@@ -339,6 +339,28 @@ watch(nativeEvents, syncEvents, { flush: 'post' })
   outline: 2px solid #252525;
   outline-offset: -2px;
 }
+:deep(.fc-dayGridMonth-view .fc-day-other) {
+  background: #f5f4f7;
+}
+:deep(.fc-dayGridMonth-view .fc-day-other .fc-daygrid-day-top) {
+  opacity: 1;
+  color: #706a78;
+}
+:deep(.fc-dayGridMonth-view .fc-day-other .month-event) {
+  background: transparent;
+  border-color: transparent;
+  color: #676170;
+}
+:deep(.fc-dayGridMonth-view .fc-day-other .month-event:hover) {
+  background: #ece9ef;
+}
+:deep(.fc-dayGridMonth-view .fc-day-other .calendar-event-title) {
+  font-weight: 500;
+}
+:deep(.fc-dayGridMonth-view .fc-day-other .calendar-participants) {
+  filter: grayscale(1);
+  opacity: .62;
+}
 .month-dialog {
   width: min(420px, calc(100% - 32px));
   border: 1px solid #ccc;
