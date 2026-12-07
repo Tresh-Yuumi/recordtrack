@@ -1,11 +1,15 @@
 <template>
-  <div class="list-view" :class="{ 'list-view-compact': compact }">
-    <h2 v-if="compact" class="compact-month" aria-live="polite">{{ monthLabel }}</h2>
+  <div class="list-view" :class="{ 'list-view-compact': compact, 'list-image': imageOnly }">
+    <h2 v-if="imageOnly" class="list-image-heading">{{ monthLabel }}</h2>
+    <h2 v-else-if="compact" class="compact-month" aria-live="polite">{{ monthLabel }}</h2>
     <div v-else class="month-toolbar" aria-label="列表月份切换">
       <button type="button" @click="changeMonth(-1)">‹ 上月</button>
       <strong aria-live="polite" aria-atomic="true">{{ monthLabel }}</strong>
       <button type="button" @click="changeMonth(1)">下月 ›</button>
       <button type="button" @click="selectedMonth = getCurrentMonth()">回到本月</button>
+      <button type="button" class="export-button" :disabled="exporting || !exportAvailable" :aria-busy="exporting" @click="downloadList">
+        {{ exporting ? '生成中…' : '导出图片' }}
+      </button>
     </div>
     <div v-if="monthEvents.length === 0" class="empty-hint">
       <n-text depth="3">本月暂无符合条件的行程</n-text>
@@ -31,11 +35,18 @@
         <span class="card-time">{{ formatTime(event) }}</span>
       </button>
     </div>
+    <Teleport v-if="exportSnapshot" to="body">
+      <div class="list-export-frame" aria-hidden="true" inert>
+        <div ref="exportElement">
+          <EventListView image-only :month="exportSnapshot.month" :events="exportSnapshot.events" :artists="exportSnapshot.artists" />
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { NText } from 'naive-ui'
 import { eventOverlapsMonth, getInclusiveEndDate } from '../lib/dateRange.js'
 import ParticipantMark from './ParticipantMark.vue'
@@ -46,8 +57,13 @@ const props = defineProps({
   month: { type: String, default: '' },
   focusDate: { type: String, default: '' },
   compact: Boolean,
+  imageOnly: Boolean,
+  exportEvents: { type: Array, default: undefined },
 })
-const emit = defineEmits(['eventClick'])
+const emit = defineEmits(['eventClick', 'downloadError'])
+const exporting = ref(false)
+const exportSnapshot = ref(null)
+const exportElement = ref(null)
 
 const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -65,6 +81,45 @@ const monthLabel = computed(() => {
 const monthEvents = computed(() => props.events
   .filter((event) => eventOverlapsMonth(event, visibleMonth.value))
   .sort((a, b) => `${a.start_date}${a.start_time || ''}`.localeCompare(`${b.start_date}${b.start_time || ''}`)))
+const allExportEvents = computed(() => (props.exportEvents ?? props.events)
+  .filter((event) => eventOverlapsMonth(event, visibleMonth.value)))
+const exportAvailable = computed(() => allExportEvents.value.length > 0)
+
+async function downloadList() {
+  if (exporting.value || !exportAvailable.value) return
+  const month = visibleMonth.value
+  exporting.value = true
+  try {
+    exportSnapshot.value = { month, events: allExportEvents.value, artists: props.artists }
+    await nextTick()
+    const element = exportElement.value
+    await document.fonts?.ready
+    await Promise.allSettled([...element.querySelectorAll('img')].map((image) => image.decode()))
+    const { domToBlob } = await import('modern-screenshot')
+    const width = element.offsetWidth
+    const height = element.offsetHeight
+    const blob = await domToBlob(element, {
+      width, height,
+      scale: Math.min(2, 14000 / height),
+      backgroundColor: '#ffffff',
+      font: { preferredFormat: 'woff2' },
+    })
+    if (!blob) throw new Error('列表图片生成失败')
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.download = `recordtrack-list-${month}.png`
+    link.href = url
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch {
+    emit('downloadError')
+  } finally {
+    exportSnapshot.value = null
+    exporting.value = false
+  }
+}
 
 watch([visibleMonth, () => props.focusDate], ([, day]) => {
   const list = rows.value
@@ -258,4 +313,17 @@ function formatTime(event) {
   .card-title { font-size: 13px; }
   .card-time { min-width: 0; font-size: 11px; font-variant-numeric: tabular-nums; }
 }
+.month-toolbar .export-button { background: var(--rt-ink); color: white; border-color: var(--rt-ink); }
+.month-toolbar .export-button:hover:not(:disabled) { background: var(--rt-accent); }
+.month-toolbar .export-button:disabled { opacity: .6; cursor: default; }
+.list-export-frame { position: fixed; top: 0; left: -10000px; width: 441px; pointer-events: none; }
+.list-image { padding: 10px; border: 1px solid var(--rt-line); border-radius: 9px; background: white; }
+.list-image-heading { margin: 0; padding: 5px 0 10px; font-size: 16px; border-bottom: 1px solid var(--rt-line); }
+.list-image .event-card { grid-template-columns: 40px 28px minmax(0, 1fr) max-content; gap: 8px; min-height: 53px; padding: 6px 3px; }
+.list-image .card-date { min-width: 0; text-align: center; }
+.list-image .date-day { font-size: 16px; overflow-wrap: anywhere; }
+.list-image .date-range-wide { font-size: 12px; }
+.list-image .card-artists { --participant-size: 26px; }
+.list-image .card-title { font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+.list-image .card-time { min-width: 0; font-size: 12px; }
 </style>

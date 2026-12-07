@@ -65,7 +65,9 @@
             />
           </aside>
         </template>
-        <EventListView v-else-if="viewMode === 'list'" :events="filteredEvents" :artists="artists" @event-click="openDetail" />
+        <EventListView v-else-if="viewMode === 'list'" :events="filteredEvents" :export-events="events" :artists="artists"
+          @event-click="openDetail" @download-error="message.error('列表图片导出失败，请稍后重试')"
+        />
         <MonthlyCardView
           v-else
           :events="filteredEvents"
