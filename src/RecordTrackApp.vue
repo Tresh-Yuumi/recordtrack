@@ -56,11 +56,13 @@
         <template v-if="viewMode === 'calendar'">
           <div class="content-area">
             <CalendarView :events="filteredEvents" :artists="artists" :loading="loading"
+              :list-events="events" :render-list-png="renderCalendarListPng"
               @date-click="handleDateClick" @month-change="handleCalendarMonthChange" @event-click="openDetail"
+              @download-error="message.error('日历和列表导出失败，请稍后重试')"
             />
           </div>
           <aside class="content-area calendar-agenda" aria-label="日历当月行程">
-            <EventListView :events="filteredEvents" :artists="artists" :month="calendarMonth"
+            <EventListView ref="calendarAgenda" :events="filteredEvents" :artists="artists" :month="calendarMonth"
               :focus-date="calendarFocusDate" compact @event-click="openDetail"
             />
           </aside>
@@ -155,6 +157,10 @@ const loginLoading = ref(false)
 const viewMode = ref(window.matchMedia('(max-width: 767px)').matches ? 'list' : 'calendar')
 const calendarMonth = ref(todayLocal().slice(0, 7))
 const calendarFocusDate = ref('')
+const calendarAgenda = ref(null)
+function renderCalendarListPng(month, listEvents) {
+  return calendarAgenda.value?.renderListPng(month, listEvents)
+}
 const isAdmin = computed(() => accessMode.value === 'admin')
 const ADMIN_SESSION_CACHE_KEY = 'record-track-admin-session'
 const ADMIN_SESSION_CACHE_TTL = 5 * 60 * 1000

@@ -88,12 +88,9 @@ const allExportEvents = computed(() => (props.exportEvents ?? props.events)
   .filter((event) => eventOverlapsMonth(event, visibleMonth.value)))
 const exportAvailable = computed(() => allExportEvents.value.length > 0)
 
-async function downloadList() {
-  if (exporting.value || !exportAvailable.value) return
-  const month = visibleMonth.value
-  exporting.value = true
+async function renderListPng(month, events) {
+  exportSnapshot.value = { month, events, artists: props.artists }
   try {
-    exportSnapshot.value = { month, events: allExportEvents.value, artists: props.artists }
     await nextTick()
     const element = exportElement.value
     await document.fonts?.ready
@@ -108,6 +105,20 @@ async function downloadList() {
       font: { preferredFormat: 'woff2' },
     })
     if (!blob) throw new Error('列表图片生成失败')
+    return blob
+  } finally {
+    exportSnapshot.value = null
+  }
+}
+
+defineExpose({ renderListPng })
+
+async function downloadList() {
+  if (exporting.value || !exportAvailable.value) return
+  const month = visibleMonth.value
+  exporting.value = true
+  try {
+    const blob = await renderListPng(month, allExportEvents.value)
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.download = `recordtrack-list-${month}.png`
@@ -119,7 +130,6 @@ async function downloadList() {
   } catch {
     emit('downloadError')
   } finally {
-    exportSnapshot.value = null
     exporting.value = false
   }
 }

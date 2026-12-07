@@ -1,5 +1,14 @@
 <template>
-  <div class="calendar-container">
+  <div ref="calendarContainer" class="calendar-container">
+    <div v-show="activeView === 'dayGridMonth'" class="calendar-export-tools">
+      <button type="button" class="calendar-export-button" :disabled="exporting || loading" :aria-busy="exporting" @click="downloadCalendar">
+        {{ exporting ? '生成中…' : '导出日历和列表' }}
+      </button>
+      <div v-if="exportFiles.length" class="calendar-export-files">
+        <span role="status">若未自动下载：</span>
+        <a v-for="file in exportFiles" :key="file.name" :href="file.url" :download="file.name">{{ file.label }}</a>
+      </div>
+    </div>
     <FullCalendar ref="calendarRef" :options="calendarOptions" />
     <Teleport v-for="cell in monthCells" :key="cell.targetId" :to="cell.target">
       <div v-if="cell.events.length" class="month-events">
@@ -39,7 +48,7 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -51,10 +60,16 @@ import { participantIcon } from '../lib/participantIcons.js'
 const props = defineProps({
   events: { type: Array, default: () => [] },
   artists: { type: Array, default: () => [] },
+  loading: Boolean,
+  listEvents: { type: Array, required: true },
+  renderListPng: { type: Function, required: true },
 })
-const emit = defineEmits(['dateClick', 'eventClick', 'monthChange'])
+const emit = defineEmits(['dateClick', 'eventClick', 'monthChange', 'downloadError'])
 
 const calendarRef = ref(null)
+const calendarContainer = ref(null)
+const exporting = ref(false)
+const exportFiles = shallowRef([])
 const dayDialog = ref(null)
 const selectedDate = ref('')
 const narrow = window.matchMedia('(max-width: 600px)')
@@ -147,6 +162,78 @@ function eventsOn(date) {
 const monthCells = computed(() => cellTargets.value.map((cell) => ({ ...cell, events: eventsOn(cell.date) })))
 const selectedEvents = computed(() => eventsOn(selectedDate.value))
 
+const calendarPng = { width: 1698, height: 1335, scale: 2 }
+
+function clearExportFiles() {
+  exportFiles.value.forEach((file) => URL.revokeObjectURL(file.url))
+  exportFiles.value = []
+}
+
+async function downloadCalendar() {
+  if (exporting.value || props.loading) return
+  const view = calendarRef.value?.getApi().view
+  const root = calendarContainer.value?.querySelector('.fc')
+  if (view?.type !== 'dayGridMonth' || !root) return
+
+  const month = view.calendar.formatIso(view.currentStart, true).slice(0, 7)
+  const listEvents = [...props.listEvents]
+  const { width: pngWidth, height: pngHeight, scale } = calendarPng
+  const layoutWidth = pngWidth / scale
+  const frame = document.createElement('div')
+  clearExportFiles()
+  exporting.value = true
+  try {
+    const calendar = root.cloneNode(true)
+    calendar.querySelectorAll('.fc-toolbar-chunk').forEach((chunk) => {
+      if (!chunk.querySelector('.fc-toolbar-title')) chunk.remove()
+    })
+    const shell = calendarContainer.value.cloneNode(false)
+    shell.classList.add('calendar-export')
+    shell.style.minHeight = `${Math.floor(pngHeight / scale)}px`
+    shell.append(calendar)
+    frame.setAttribute('aria-hidden', 'true')
+    frame.inert = true
+    Object.assign(frame.style, { position: 'fixed', top: '0', left: '-10000px', width: `${layoutWidth}px` })
+    frame.append(shell)
+    document.body.append(frame)
+    await document.fonts?.ready
+    await Promise.allSettled([...calendar.querySelectorAll('img')].map((image) => image.decode()))
+    const { domToCanvas } = await import('modern-screenshot')
+    const height = Math.ceil(shell.getBoundingClientRect().height)
+    const rendered = await domToCanvas(shell, {
+      width: layoutWidth, height, scale, backgroundColor: '#fff',
+      font: { preferredFormat: 'woff2' }, drawImageInterval: 100,
+    })
+    const image = document.createElement('canvas')
+    image.width = pngWidth
+    image.height = pngHeight
+    const context = image.getContext('2d')
+    const ratio = Math.min(image.width / rendered.width, image.height / rendered.height)
+    const width = rendered.width * ratio
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, image.width, image.height)
+    context.drawImage(rendered, (image.width - width) / 2, 0, width, rendered.height * ratio)
+    const blob = await new Promise((resolve) => image.toBlob(resolve, 'image/png'))
+    if (!blob) throw new Error('日历图片生成失败')
+    frame.remove()
+    if (!calendarContainer.value) return
+    const listBlob = await props.renderListPng(month, listEvents)
+    if (!calendarContainer.value) return
+    if (!listBlob) throw new Error('列表图片生成失败')
+    exportFiles.value = [
+      { name: `recordtrack-calendar-${month}.png`, label: '下载日历', url: URL.createObjectURL(blob) },
+      { name: `recordtrack-list-${month}.png`, label: '下载列表', url: URL.createObjectURL(listBlob) },
+    ]
+    await nextTick()
+    calendarContainer.value?.querySelectorAll('.calendar-export-files a').forEach((link) => link.click())
+  } catch {
+    emit('downloadError')
+  } finally {
+    frame.remove()
+    exporting.value = false
+  }
+}
+
 function openDay(cell) {
   selectedDate.value = cell.date
   dayDialog.value.showModal()
@@ -211,7 +298,10 @@ onMounted(() => {
   narrow.addEventListener('change', updateEventLimit)
   syncEvents(nativeEvents.value)
 })
-onBeforeUnmount(() => narrow.removeEventListener('change', updateEventLimit))
+onBeforeUnmount(() => {
+  narrow.removeEventListener('change', updateEventLimit)
+  clearExportFiles()
+})
 
 watch(nativeEvents, syncEvents, { flush: 'post' })
 </script>
@@ -409,4 +499,19 @@ watch(nativeEvents, syncEvents, { flush: 'post' })
   :deep(.fc .fc-button) { font-size: .75em; }
   :deep(.fc .calendar-event-content) { font-size: 9px; }
 }
+.calendar-export-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.calendar-export-button { min-height: 44px; padding: 0 10px; border: 1px solid var(--rt-ink); border-radius: 6px; background: var(--rt-ink); color: white; font: inherit; cursor: pointer; }
+.calendar-export-button:disabled { opacity: .6; cursor: wait; }
+.calendar-export-files { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--rt-muted); }
+.calendar-export-files a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rt-accent); }
+.calendar-export { box-sizing: border-box; width: 100%; height: auto; padding: 16px 9px 7px; background: white; }
+.calendar-export :deep(.fc .fc-header-toolbar) { justify-content: center; margin-bottom: 26px; }
+.calendar-export :deep(.fc .fc-toolbar-title) { font-size: 17px; }
+/* FullCalendar sets pixel widths for the live viewport; the export has its own width. */
+.calendar-export :deep(.fc-col-header),
+.calendar-export :deep(.fc-daygrid-body),
+.calendar-export :deep(.fc-scrollgrid-sync-table) { width: 100% !important; }
+.calendar-export :deep(.fc-daygrid-day-frame) { min-height: 92px; }
+.calendar-export :deep(.fc .calendar-event-content) { font-size: 11px; line-height: 1.2; -webkit-line-clamp: 3; max-height: 3.6em; }
+.calendar-export :deep(.calendar-participants) { --participant-size: 15px; }
 </style>
